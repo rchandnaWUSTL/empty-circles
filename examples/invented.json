@@ -1,0 +1,10 @@
+{"root":"nina","people":[
+{"id":"nina","name":"Nina","parents":["leela","tom"],"living":true,"source":"herself"},
+{"id":"leela","name":"Leela","parents":["asha","dev"],"partners":["tom"],"living":true,"source":"Nina"},
+{"id":"tom","name":"Tom","parents":["ruth"],"living":true,"source":"Nina"},
+{"id":"asha","name":"Asha","parents":[],"partners":["dev"],"living":true,"source":"Leela"},
+{"id":"dev","name":"Dev","parents":["devs-father"],"living":false,"source":"Leela"},
+{"id":"devs-father","name":null,"living":false,"source":"Asha: he was a printer"},
+{"id":"ruth","name":"Ruth","living":true,"source":"Tom"},
+{"id":"mohan","name":"Mohan","parents":["devs-father"],"partners":["mohans-wife"],"living":true,"source":"Leela"},
+{"id":"mohans-wife","name":null,"living":false,"source":"Leela"}]}
