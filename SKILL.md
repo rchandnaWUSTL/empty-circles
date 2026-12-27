@@ -16,6 +16,7 @@ You need Python 3.10 or newer and nothing else. Work in the family's own folder,
 3. `python3 scripts/circles.py family.json draw tree.svg` draws the tree. Turn it into a PNG if it will be sent by phone.
 4. `python3 scripts/circles.py family.json ask <id>` writes the message for one relative. **Show it to the person. They send it, not you.**
 5. When the answer comes back: `fill <number> "Name" --said-by "Who"`. Run `gaps` again. New names open new circles.
+6. `check` lists dates that can't be right, links nobody has a record for, and people who may still be living. Run it after every batch of new names.
 
 ## Rules
 
@@ -25,7 +26,9 @@ You need Python 3.10 or newer and nothing else. Work in the family's own folder,
 - **What a relative says is evidence, not proof.** Keep it, and say who said it. Look for a record that agrees.
 - **The same name is not the same person.** Two facts have to agree before you attach a record. If three men share the initials, keep all three as leads and attach none.
 - **An empty circle is a fine answer.** Never fill one to make the tree look finished.
-- **Living people stay private.** No birthdays, addresses or photos of living people in anything shared. If a subject hurts, drop it.
+- **A wrong date is a question, not a verdict.** Don't throw someone out over a date alone. Ask which record is wrong.
+- **Fix the link that holds up the most people first.** `check` puts it at the top. Everything behind an unproven link is unproven too.
+- **Living people stay private.** If nobody knows whether someone has died, treat them as living. For a picture that leaves the family, use `draw tree.svg --no-names`. No birthdays, addresses or photos of living people in anything shared. If a subject hurts, drop it.
 
 ## Uncle is not a relationship
 

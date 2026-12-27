@@ -2,10 +2,12 @@
 """Find the people nobody can name, draw them as empty circles, and ask the relative who would know.
 
 family.json: {"root": "me", "people": [{"id": "me", "name": "Sam", "parents": ["mum", "dad"],
-              "partners": [], "born": null, "living": true, "source": "me"}, ...]}
+              "partners": [], "born": null, "died": null, "living": true, "source": "me", "record": false}, ...]}
+"record" is true once a document, not only a relative, shows who this person's parents are.
+Leave "living" out when nobody knows. The person is then treated as living, so nothing private slips out.
 A person with no name is a known gap: "she had a brother, nobody remembers his name".
 """
-import argparse, collections, html, json, math, pathlib, sys
+import argparse, collections, html, json, math, pathlib, re, sys
 
 PAPER, INK = "#F2C9BF", "#5B2333"
 COLOURS = ["#A63A3A", "#2F6F73", "#5B2333", "#D08C1D"]   # one side, the other side, neutral
@@ -43,7 +45,7 @@ def kin(word):
 
 def load(path):
     d = json.loads(pathlib.Path(path).read_text())
-    people = {p["id"]: {"parents": [], "partners": [], "name": None, "living": False, **p} for p in d["people"]}
+    people = {p["id"]: {"parents": [], "partners": [], "name": None, "living": None, **p} for p in d["people"]}
     if len(people) != len(d["people"]):
         sys.exit("two people share an id")
     for p in people.values():
@@ -171,7 +173,7 @@ def draw(rows, size=(1600, 1000), most=17, labels=True):
     for y, row in enumerate(split):
         cy = H / 2 + (y - (len(split) - 1) / 2) * step
         for x, p in enumerate(row):
-            cx = W / 2 + (x - (len(row) - 1) / 2) * step; i = html.escape(p["id"]); full = p.get("name")
+            cx = W / 2 + (x - (len(row) - 1) / 2) * step; i = html.escape(p["id"]) if labels else ""; full = p.get("name")
             o.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{r:.1f}" fill="none" stroke="{INK}" stroke-width="{max(1.5, r * .07):.1f}"/>')
             o.append(f'<circle class="full" data-id="{i}" cx="{cx:.1f}" cy="{cy:.1f}" r="{r + 1:.1f}" fill="{COLOURS[p.get("side", 2) % len(COLOURS)]}"' + ('/>' if full else ' style="opacity:0"/>'))
             if not full and p.get("no"): o.append(f'<text class="no" x="{cx:.1f}" y="{cy + r * .27:.1f}" font-size="{r * .75:.1f}" font-weight="600" fill="{INK}">{p["no"]}</text>')
@@ -190,6 +192,50 @@ def picture(d, people, holes):
     return [by[k] for k in sorted(by)]
 
 
+def year(v):
+    """1897, "about 1897" and "1897-04-02" all give 1897. Anything without a year gives None."""
+    m = re.search(r"(?<!\d)(1\d{3}|20\d{2})(?!\d)", str(v or ""))
+    return int(m[1]) if m else None
+
+
+def impossible(people):
+    """Dates that can't be right. Each one is a question, not a reason to throw somebody out."""
+    out = []
+    for p in people.values():
+        n, b, x = p["name"] or p["id"], year(p.get("born")), year(p.get("died"))
+        if x and p["living"]: out.append(f"{n} is marked living but died in {x}")
+        if b and x and x < b: out.append(f"{n} died in {x}, before being born in {b}")
+        if b and x and x - b > 105: out.append(f"{n} lived {x - b} years")
+        for q in (people[i] for i in p["parents"]):
+            m, qb, qx = q["name"] or q["id"], year(q.get("born")), year(q.get("died"))
+            if b and qb and b - qb < 14: out.append(f"{m}, born {qb}, is too young to be a parent of {n}, born {b}")
+            if b and qb and b - qb > 75: out.append(f"{m} was {b - qb} when {n} was born")
+            if b and qx and b > qx + 1: out.append(f"{n} was born in {b}, after {m} died in {qx}")
+        if p["id"] in ancestors(people, p["id"]): out.append(f"{n} is their own ancestor")
+        if len(p["parents"]) > 2: out.append(f"{n} has {len(p['parents'])} parents. Keep the birth parents here and put adoption in a note")
+    return out
+
+
+def ancestors(people, start):
+    seen, todo = set(), list(people[start]["parents"])
+    while todo:
+        a = todo.pop()
+        if a not in seen: seen.add(a); todo += people[a]["parents"]
+    return seen
+
+
+def weakest(d, people):
+    """Links with no record behind them, and how many people fall off the tree if each one is wrong."""
+    g, out = links(people), []
+    for p in people.values():
+        if p.get("record") or not p["parents"]: continue
+        for q in p["parents"]:
+            cut = {k: v - ({q} if k == p["id"] else {p["id"]} if k == q else set()) for k, v in g.items()}
+            lost = len(people) - len(distance(collections.defaultdict(set, cut), d["root"]))
+            if lost: out.append((lost, p["name"] or p["id"], people[q]["name"] or "a parent nobody can name"))
+    return sorted(out, key=lambda x: (-x[0], x[1], x[2]))
+
+
 def fill(d, people, holes, number, name, said_by):
     h = next((h for h in holes if h["no"] == number), None)
     if not h: sys.exit(f"there is no empty circle {number}")
@@ -200,7 +246,7 @@ def fill(d, people, holes, number, name, said_by):
         return h["anchor"]
     new = name.lower().replace(" ", "-"); n = 2; base = new
     while new in raw: new = f"{base}-{n}"; n += 1
-    d["people"].append(dict(id=new, name=name, parents=[], partners=list(raw[h["anchor"]].get("parents", [])), living=False, source=said_by))
+    d["people"].append(dict(id=new, name=name, parents=[], partners=list(raw[h["anchor"]].get("parents", [])), source=said_by))
     raw[h["anchor"]].setdefault("parents", []).append(new)
     return new
 
@@ -208,7 +254,8 @@ def fill(d, people, holes, number, name, said_by):
 def main(argv=None):
     a = argparse.ArgumentParser(description=__doc__.splitlines()[0]); a.add_argument("family", help="family.json, or a kin word when the command is kin")
     s = a.add_subparsers(dest="do", required=True); s.add_parser("gaps", help="list the empty circles and who to ask")
-    x = s.add_parser("draw", help="draw the tree"); x.add_argument("out")
+    x = s.add_parser("draw", help="draw the tree"); x.add_argument("out"); x.add_argument("--no-names", action="store_true", help="circles only, for sharing outside the family")
+    s.add_parser("check", help="impossible dates, links with no record, and people who may be living")
     s.add_parser("kin", help="turn a word like chacha into a relationship")
     x = s.add_parser("ask", help="write the message for one relative"); x.add_argument("who")
     x = s.add_parser("fill", help="write down an answer"); x.add_argument("number", type=int); x.add_argument("name"); x.add_argument("--said-by", required=True)
@@ -220,7 +267,12 @@ def main(argv=None):
         print(f"{sum(bool(p['name']) for p in people.values())} people, {len(holes)} empty circles")
         for h in holes: print(f"  {h['no']:>2}  {called(people, h):<34} ask {people[h['ask'][0]]['name'] if h['ask'] else 'nobody left: try records'}")
     elif v.do == "draw":
-        pathlib.Path(v.out).write_text(draw(picture(d, people, holes))); print("drew", v.out)
+        pathlib.Path(v.out).write_text(draw(picture(d, people, holes), labels=not v.no_names)); print("drew", v.out)
+    elif v.do == "check":
+        bad, weak = impossible(people), weakest(d, people); unsure = [p["name"] for p in people.values() if p["name"] and p["living"] is None]
+        print(f"{len(bad)} impossible" + "".join(f"\n  {b}" for b in bad))
+        print(f"{len(weak)} links with no record, biggest first" + "".join(f"\n  {n:>3} {'people depend' if n > 1 else 'person depends'} on {a} being the child of {b}" for n, a, b in weak[:10]))
+        print(f"{len(unsure)} people nobody is sure about, so treat them as living" + (": " + ", ".join(unsure) if unsure else ""))
     elif v.do == "ask":
         if v.who not in people: sys.exit(f"nobody has the id {v.who}")
         print(message(people, holes, v.who) or f"{people[v.who]['name']} isn't the best person for any empty circle")

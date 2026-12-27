@@ -16,6 +16,8 @@ Python 3.10 or newer, nothing to install.
 python3 scripts/circles.py examples/invented.json gaps
 python3 scripts/circles.py examples/invented.json draw tree.svg
 python3 scripts/circles.py examples/invented.json ask asha
+python3 scripts/circles.py examples/invented.json check   # impossible dates, unproven links
+python3 scripts/circles.py examples/invented.json draw tree.svg --no-names
 python3 scripts/circles.py chacha kin
 ```
 
