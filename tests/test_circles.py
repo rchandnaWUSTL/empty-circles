@@ -7,9 +7,9 @@ EX = here / "examples" / "invented.json"
 class T(unittest.TestCase):
     def setUp(s): s.d, s.p = R.load(EX); s.h = R.gaps(s.d, s.p)
     def test_counts(s): s.assertEqual(sorted(h["kind"] for h in s.h).count("name"), 2)
-    def test_own_line_first(s): s.assertEqual(s.h[-1]["anchor"], "mohans-wife")
+    def test_own_line_first(s): s.assertEqual(s.h[-1]["anchor"], "ravis-wife")
     def test_never_ask_the_dead(s): s.assertTrue(all(s.p[a]["living"] for h in s.h for a in h["ask"]))
-    def test_closest_person_is_asked(s): s.assertEqual(next(h for h in s.h if h["anchor"] == "mohans-wife")["ask"][0], "mohan")
+    def test_closest_person_is_asked(s): s.assertEqual(next(h for h in s.h if h["anchor"] == "ravis-wife")["ask"][0], "ravi")
     def test_message_has_no_guess(s): s.assertIn("what were the names of your parents?", R.message(s.p, s.h, "asha"))
     def test_draw_is_valid_and_complete(s):
         svg = R.draw(R.picture(s.d, s.p, s.h)); xml.dom.minidom.parseString(svg)
@@ -21,7 +21,7 @@ class T(unittest.TestCase):
             R.main([str(f), "fill", str(n), name, "--said-by", "Asha"]); d, p = R.load(f)
             s.assertEqual([q["source"] for q in p.values() if q["name"] == name], ["Asha"]); return len(R.gaps(d, p)) - len(s.h)
     def test_naming_an_ancestor_opens_two_more(s): s.assertEqual(s.fill("devs-father", "Gopal"), 1)
-    def test_naming_an_in_law_just_closes_it(s): s.assertEqual(s.fill("mohans-wife", "Usha"), -1)
+    def test_naming_an_in_law_just_closes_it(s): s.assertEqual(s.fill("ravis-wife", "Usha"), -1)
     def test_adding_a_missing_parent(s): s.assertEqual(s.fill("tom", "Frank"), 1)
     def test_no_questions_about_strangers_parents(s): s.assertFalse(any("their" in R.called(s.p, h) for h in s.h))
     def test_kin_words(s):

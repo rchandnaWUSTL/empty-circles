@@ -6,5 +6,5 @@
 {"id":"dev","name":"Dev","parents":["devs-father"],"living":false,"source":"Leela"},
 {"id":"devs-father","name":null,"living":false,"source":"Asha: he was a printer"},
 {"id":"ruth","name":"Ruth","living":true,"source":"Tom"},
-{"id":"mohan","name":"Mohan","parents":["devs-father"],"partners":["mohans-wife"],"living":true,"source":"Leela"},
-{"id":"mohans-wife","name":null,"living":false,"source":"Leela"}]}
+{"id":"ravi","name":"Ravi","parents":["devs-father"],"partners":["ravis-wife"],"living":true,"source":"Leela"},
+{"id":"ravis-wife","name":null,"living":false,"source":"Leela"}]}

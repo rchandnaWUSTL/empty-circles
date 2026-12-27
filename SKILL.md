@@ -20,7 +20,7 @@ You need Python 3.10 or newer and nothing else. Work in the family's own folder,
 ## Rules
 
 - **Send the picture with the questions.** An empty circle is easier to answer than a form, and people correct a drawing without being asked.
-- **At most five questions.** Never suggest the answer. Ask "what was her name?", not "was it Sushila?".
+- **At most five questions.** Never suggest the answer. Ask "what was her name?", not "was it Maria?".
 - **A name needs a witness.** Every person has a `source`: who said it, or which page. The script refuses a name without one.
 - **What a relative says is evidence, not proof.** Keep it, and say who said it. Look for a record that agrees.
 - **The same name is not the same person.** Two facts have to agree before you attach a record. If three men share the initials, keep all three as leads and attach none.
