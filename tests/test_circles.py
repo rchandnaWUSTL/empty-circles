@@ -46,7 +46,9 @@ class T(unittest.TestCase):
         s.assertEqual(R.impossible(s.people(dict(id="dad", born=1900, died=1930), dict(id="kid", born=1931, parents=["dad"]))), [])
     def test_own_ancestor(s): s.assertIn("own ancestor", R.impossible(s.people(dict(id="a", parents=["b"]), dict(id="b", parents=["a"])))[0])
     def test_weakest_link_first(s):
-        w = R.weakest(s.d, s.p); s.assertEqual(w[0][0], max(x[0] for x in w)); s.assertIn((1, "Tom", "Ruth"), w)
+        w = R.weakest(s.d, s.p); s.assertEqual(w[0][0], max(x[0] for x in w)); s.assertNotIn("Tom", [x[1] for x in w])   # he is alive and can say who his mother is
+        s.p["leela"]["living"] = s.p["nina"]["living"] = False; w = R.weakest(s.d, s.p)
+        s.assertIn((5, "Leela", "Asha and Dev"), w)   # her parents are married to each other, so both links must be cut
         for q in s.p.values(): q["record"] = True
         s.assertEqual(R.weakest(s.d, s.p), [])
     def test_unknown_is_not_dead(s):
@@ -56,5 +58,11 @@ class T(unittest.TestCase):
     def test_no_names_means_none(s):
         svg = R.draw(R.picture(s.d, s.p, s.h), labels=False)
         for q in s.p.values(): s.assertNotIn(q["name"] or "~", svg); s.assertNotIn(f'"{q["id"]}"', svg)
+
+    def test_nobody_is_asked_the_same_thing_twice(s):
+        m = R.message(s.p, s.h, "asha"); s.assertIn("Dev's parents", m); s.assertNotIn("the parent of Dev", m)
+    def test_a_missing_mother_is_called_your_parent(s):
+        p = s.people(dict(id="kid", name="Kid", living=True, parents=["dad", "mum"]), dict(id="dad", name="Dad", partners=["mum"], living=False), dict(id="mum", name=None, living=False))
+        h = R.gaps({"root": "kid"}, p); m = R.message(p, h, "kid"); s.assertIn("the name of your other parent?", m); s.assertNotIn("husband", m)
 
 if __name__ == "__main__": unittest.main()

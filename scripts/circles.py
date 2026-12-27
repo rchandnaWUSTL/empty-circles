@@ -126,6 +126,8 @@ def called(people, h, to=None):
     if h["kind"] == "parent":
         have = [people[q]["name"] for q in a["parents"] if people[q]["name"]]
         return ("your " if h["anchor"] == to else f"{a['name']}'s ") + ("other parent" if have else "parents")
+    if to and a["id"] in people[to]["parents"]:
+        return "your other parent" if any(people[q]["name"] for q in people[to]["parents"]) else "your parents"
     kids = [p["name"] for p in people.values() if a["id"] in p["parents"] and p["name"]]
     mates = [people[q]["name"] for q in a["partners"] if people[q]["name"]]
     mates += [p["name"] for p in people.values() if a["id"] in p["partners"] and p["name"]]
@@ -138,13 +140,16 @@ def called(people, h, to=None):
 
 def message(people, holes, who, most=5):
     mine, seen = [], set()
+    asked = {h["anchor"] for h in holes if h["kind"] == "parent" and who in h["ask"]}
     for h in holes:
         text = called(people, h, who)
+        # "Dev's parents" already covers the unnamed father Dev shares with a brother
+        if h["kind"] == "name" and any(h["anchor"] in people[a]["parents"] for a in asked): continue
         if who in h["ask"] and text not in seen:
             seen.add(text); mine.append((h["no"], text))
     if not mine:
         return None
-    lines = [f"Hi {people[who]['name']},", "", "I'm putting our family tree together and I'd love your help.",
+    lines = [f"Hi {people[who].get('call') or people[who]['name']},", "", "I'm putting our family tree together and I'd love your help.",
              "Here's what I have so far. The empty circles are people whose names I don't know yet.", ""]
     lines += [f"{n}. what was the name of {t}?" if "parents" not in t else f"{n}. what were the names of {t}?"
               for n, t in mine[:most]]
@@ -225,14 +230,14 @@ def ancestors(people, start):
 
 
 def weakest(d, people):
-    """Links with no record behind them, and how many people fall off the tree if each one is wrong."""
+    """Links with no record behind them and nobody living to vouch, and how many people fall off the tree if each one is wrong."""
     g, out = links(people), []
     for p in people.values():
-        if p.get("record") or not p["parents"]: continue
-        for q in p["parents"]:
-            cut = {k: v - ({q} if k == p["id"] else {p["id"]} if k == q else set()) for k, v in g.items()}
-            lost = len(people) - len(distance(collections.defaultdict(set, cut), d["root"]))
-            if lost: out.append((lost, p["name"] or p["id"], people[q]["name"] or "a parent nobody can name"))
+        if p.get("record") or p["living"] or not p["parents"]: continue   # the living can vouch for their own parents
+        # Cut both parents at once. Cutting one proves nothing: the other parent still holds the family on.
+        up = set(p["parents"]); cut = {k: v - (up if k == p["id"] else {p["id"]} if k in up else set()) for k, v in g.items()}
+        lost = len(people) - len(distance(collections.defaultdict(set, cut), d["root"]))
+        if lost: out.append((lost, p["name"] or p["id"], " and ".join(people[q]["name"] or "someone unnamed" for q in p["parents"])))
     return sorted(out, key=lambda x: (-x[0], x[1], x[2]))
 
 
@@ -271,7 +276,7 @@ def main(argv=None):
     elif v.do == "check":
         bad, weak = impossible(people), weakest(d, people); unsure = [p["name"] for p in people.values() if p["name"] and p["living"] is None]
         print(f"{len(bad)} impossible" + "".join(f"\n  {b}" for b in bad))
-        print(f"{len(weak)} links with no record, biggest first" + "".join(f"\n  {n:>3} {'people depend' if n > 1 else 'person depends'} on {a} being the child of {b}" for n, a, b in weak[:10]))
+        print(f"{len(weak)} links with no record and nobody living to vouch for them, biggest first" + "".join(f"\n  {n:>3} {'people depend' if n > 1 else 'person depends'} on {a} being the child of {b}" for n, a, b in weak[:10]))
         print(f"{len(unsure)} people nobody is sure about, so treat them as living" + (": " + ", ".join(unsure) if unsure else ""))
     elif v.do == "ask":
         if v.who not in people: sys.exit(f"nobody has the id {v.who}")
